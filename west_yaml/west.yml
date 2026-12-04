@@ -17,7 +17,7 @@ manifest:
     - name: zephyr
       url: https://github.com/linkedsemi/zephyr.git
       # revision: linkedsemi
-      revision: d32eabe63cb42a512cd84b7d47a47307a557338a
+      revision: 96953d318b999b0ce17aaf85a9f89f7e30889d7e
       path: zephyr
       west-commands: scripts/west-commands.yml
       import:
@@ -30,7 +30,7 @@ manifest:
     - name: LS_SDK
       url: https://github.com/linkedsemi/LS_SDK.git
       # revision: qsh
-      revision: 2e1684a9bef43d9d028007da62a1c8c71c6932b0
+      revision: 75bd58162f1dd9ae32fd441928eaf539628e217b
       path: modules/hal/linkedsemi
       groups:
         - hal
@@ -39,7 +39,7 @@ manifest:
     - name: mbedtls
       url: https://github.com/linkedsemi/mbedtls.git
       # revision: linkedsemi
-      revision: de90c5f0f6cf786fb38a930c042519ef103dceff
+      revision: 5d71b746fb7d4edef187235b8bb5f14df49983f8
       path: modules/crypto/mbedtls
       groups:
         - crypto
@@ -55,12 +55,12 @@ manifest:
     - name: linkedsemi_zephyr_project
       url: https://github.com/linkedsemi/linkedsemi_zephyr_project.git
       # revision: master
-      revision: 95653bad091b3b4b190472d94887377ba1ed36a0
+      revision: 9bc3069016b0a47b63f69d2e287e9af8d2216e17
       path: linkedsemi_zephyr_project
 
     # 810 driver test（linkedsemi 分支）
     - name: 810_driver_test
       url: https://github.com/linkedsemi/810_driver_test.git
       # revision: linkedsemi
-      revision: 735e2e97c42979c6a5be65924ca057ab36566e16
+      revision: d9e0779e78aeb032bb754ffdc9e9abca85a6697d
       path: 810_driver_test
