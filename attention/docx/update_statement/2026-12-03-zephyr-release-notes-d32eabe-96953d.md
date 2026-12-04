@@ -10,7 +10,7 @@
 | 覆盖改动 | 作者 `Jc Shi` 的 35 笔非合并提交，归为 8 组 |
 | 同期其他提交 | 17 笔（其他作者），见附录 B |
 
-本说明面向使用本分支的驱动、协议栈与应用开发者。改动集中在 OTBN 协处理器、I3C target 模式、mbedTLS 适配、testsuite 计时与 `lsqsh_evb` 板级配置。
+本说明面向使用本分支的驱动、协议栈与应用开发者。改动集中在 OTBN 协处理器、I3C target 模式、mbedTLS 适配、testsuite 计时与 `lsqsh_evb` 板级配置，以及外设时钟、TRNG、I2C 设备树与 LS1028 平台支持。
 
 ## 2. 重点特性摘要
 
@@ -21,6 +21,10 @@
 - **mbedTLS 并发修复**：先安装 Zephyr mutex 后端再初始化堆，避免首次堆锁竞争写空指针。
 - **testsuite 计时修正**：长用例改用 64 位 cycle 计数器，修复 600 MHz 下约 7.16 s 回绕。
 - **板级默认配置**：`lsqsh_evb` 的 `flash1` 由 32 MB 调整为 4 MB，部分变体默认 C 库由 newlib 切换为 picolibc。
+- **外设时钟初始化 hook 化**：外设时钟初始化移入弱 hook，删除 crypto clock helper；TRNG 增加跳过时钟复位的选项。
+- **APB TRNG 优化**：按 B 级配置优化 APB TRNG 代码。
+- **LS1028 平台支持**：新增 LS1028 SoC 设备树、pinctrl 与 EVB 板。
+- **I2C 设备树修正**：i2c 单元地址改为小写。
 
 ## 3. 组件改动明细
 
