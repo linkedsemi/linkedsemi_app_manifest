@@ -25,6 +25,8 @@
 - **APB TRNG 优化**：按 B 级配置优化 APB TRNG 代码。
 - **LS1028 平台支持**：新增 LS1028 SoC 设备树、pinctrl 与 EVB 板。
 - **I2C 设备树修正**：i2c 单元地址改为小写。
+- **LS1028 SPI 设备树修正**：`qspi2` 节点改用通用名 `spi@40040000`，消除 DTS warning。
+- **LS1028 I2C 引脚修正**：I2C11/12/13/14 按 LS1028 引脚改到 PK 口（I2C11 PK04/05、I2C12 PK06/07、I2C13 PK08/09、I2C14 PK10/11）。
 
 ## 3. 组件改动明细
 
@@ -266,12 +268,21 @@ CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
 
 ## 附录 B：同期其他作者提交（非本次范围）
 
-| 主题 | 提交 | 说明 |
-|---|---|---|
-| APB TRNG 优化 | `3e7f982a273` | 按 B 级配置优化 APB TRNG 代码 |
-| 外设时钟 hook | `16a596dfd1f` … `676bb0f5f66`（8 笔） | 外设时钟初始化移入弱 hook，删除 crypto clock helper；TRNG 增加跳过时钟复位选项 |
-| I2C 设备树 | `000d71100a2` | i2c 单元地址改小写 |
-| LS1028 支持 | `4c7ad410393`、`bc73adab9b7`、`aa5cc6075fd` | 新增 LS1028 SoC 设备树、pinctrl 与 EVB 板 |
-| 合并提交 | `71436712524`、`b430989146b`、`05b6918fb06`、`a30ade30c99` | 分支合并 |
+| 主题 | 分支（合入 / 来源） | 提交 | 说明 |
+|---|---|---|---|
+| APB TRNG 优化 | `prot_810_zephyr` / `chaoyi-trng-claude-cherry-MR` | `3e7f982a273` | 按 B 级配置优化 APB TRNG 代码 |
+| 外设时钟 hook | `prot_810_zephyr` / `crpt_clock_control` | `16a596dfd1f` … `676bb0f5f66`（8 笔） | 外设时钟初始化移入弱 hook，删除 crypto clock helper；TRNG 增加跳过时钟复位选项 |
+| I2C 设备树 | `prot_810_zephyr` / `i2c_fix_warning` | `000d71100a2` | i2c 单元地址改小写 |
+| LS1028 支持 | `prot_810_zephyr` / `ls1028_dts_for_prot` | `4c7ad410393`、`bc73adab9b7`、`aa5cc6075fd` | 新增 LS1028 SoC 设备树、pinctrl 与 EVB 板 |
+| LS1028 SPI warning | `prot_810_zephyr` / `ls1028_prot_fix` | `6073b25ea36`（对应上游 `dad735d0b8b`） | `qspi2` 节点改用通用 `spi@40040000` 名称，消除 DTS warning |
+| LS1028 I2C 引脚 | `prot_810_zephyr` / `fix_1028_i2c_usb_dts` | `792e3ab634a`（对应上游 `5d0c725a8bd`） | I2C11/12/13/14 按 LS1028 引脚改到 PK 口 |
+| 合并提交 | `prot_810_zephyr` | `71436712524`、`b430989146b`、`05b6918fb06`、`a30ade30c99` | 分支合并 |
 
 > **注意**：附录 B 不属于本次发布说明的作者范围，列出的目的是保证版本区间完整；其详细验证状态请参考对应任务记录。
+
+**LS1028 设备树补充（2026-12-07）**
+
+最后两笔位于原结束提交 `96953d318b9` 之后，直接提交在 `prot_810_zephyr`，不计入正文 35 笔统计：
+
+- **SPI warning**：`dts/riscv/linkedsemi/lsqsh.dtsi` 中 `qspi2: qspi2@40040000` 改为 `qspi2: spi@40040000`，使用通用 SPI 节点名，消除 DTS warning；`qspi2` 标签、compatible 和寄存器地址不变。
+- **I2C 引脚**：`dts/riscv/linkedsemi/ls1028_pinctrl.dtsi` 中 I2C11 由 `PK00/PK01` 改为 `PK04/PK05`；新增 I2C12 `PK06/PK07`；I2C13 保持 `PK08/PK09`；I2C14 由 `PN02/PN05` 改为 `PK10/PK11`。这些是 LS1028 板级引脚；810 应用实际使用 I3C11/I3C13。
