@@ -26,11 +26,11 @@ manifest:
           # - littlefs
           - picolibc
 
-    # sdk（qsh 分支）
+    # sdk（prot_810_sdk 分支）
     - name: LS_SDK
       url: https://github.com/linkedsemi/LS_SDK.git
-      # revision: qsh
-      revision: 75bd58162f1dd9ae32fd441928eaf539628e217b
+      # revision: prot_810_sdk
+      revision: de227234a62fb09a8dfc4ffaf6f1b6b975baf77d
       path: modules/hal/linkedsemi
       groups:
         - hal

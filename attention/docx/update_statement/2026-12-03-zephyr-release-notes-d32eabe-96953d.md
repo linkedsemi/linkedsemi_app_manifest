@@ -9,6 +9,7 @@
 | 结束提交 | `96953d318b999b0ce17aaf85a9f89f7e30889d7e`（2026-12-02） |
 | 覆盖改动 | 作者 `Jc Shi` 的 35 笔非合并提交，归为 8 组 |
 | 同期其他提交 | 17 笔（其他作者），见附录 B |
+| 关联 LS_SDK | `de227234a62fb09a8dfc4ffaf6f1b6b975baf77d`（P-521 DMEM 容量修正） |
 
 本说明面向使用本分支的驱动、协议栈与应用开发者。改动集中在 OTBN 协处理器、I3C target 模式、mbedTLS 适配、testsuite 计时与 `lsqsh_evb` 板级配置，以及外设时钟、TRNG、I2C 设备树与 LS1028 平台支持。
 
@@ -27,6 +28,7 @@
 - **I2C 设备树修正**：i2c 单元地址改为小写。
 - **LS1028 SPI 设备树修正**：`qspi2` 节点改用通用名 `spi@40040000`，消除 DTS warning。
 - **LS1028 I2C 引脚修正**：I2C11/12/13/14 按 LS1028 引脚改到 PK 口（I2C11 PK04/05、I2C12 PK06/07、I2C13 PK08/09、I2C14 PK10/11）。
+- **LS_SDK P-521 DMEM 容量修正**：`ECC_P521_DMEM_TOTAL` 由 4096 调整为 3072，按 OTBN 硬件实际 DMEM 容量收敛（LS_SDK `de227234`）。
 
 ## 3. 组件改动明细
 
@@ -173,6 +175,20 @@ CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
 ### 3.8 其他
 
 - `23f2dc1a4b8`：`.gitignore` 增加 `ls_102x_evb` 目录。
+
+### 3.9 LS_SDK：P-521 pointops DMEM 容量修正
+
+对应 LS_SDK 提交：`de227234a62fb09a8dfc4ffaf6f1b6b975baf77d`（`otbn: clamp P-521 pointops DMEM total to hardware capacity`，`prot_810_sdk` 分支）。
+
+| 项 | 变更 |
+|---|---|
+| 文件 | `hal_driver/inc/otbn/ls_hal_otbn_p521_pointops.h` |
+| 宏 | `ECC_P521_DMEM_TOTAL` |
+| 变更 | `4096` → `3072` |
+
+- 将 P-521 pointops 的 DMEM 总量按 OTBN 硬件实际容量收敛，避免申请的 DMEM 超出硬件可用范围。
+- 仅影响 P-521 pointops 的 DMEM 占用与布局；上层 ECC 方案层与双标量乘仍不支持 P-521（见第 5 节）。
+- 本发布 manifest 中 `LS_SDK` 已固定到 `de227234a62fb09a8dfc4ffaf6f1b6b975baf77d`。
 
 ## 4. 验证情况汇总
 
