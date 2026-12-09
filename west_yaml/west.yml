@@ -17,7 +17,7 @@ manifest:
     - name: zephyr
       url: https://github.com/linkedsemi/zephyr.git
       # revision: linkedsemi
-      revision: 792e3ab634acab18a09baf9bd9abf6beccd9cb07
+      revision: 857b25250ba44e7ff47c8bcf065d907fc485f1a6
       path: zephyr
       west-commands: scripts/west-commands.yml
       import:
@@ -62,5 +62,5 @@ manifest:
     - name: 810_driver_test
       url: https://github.com/linkedsemi/810_driver_test.git
       # revision: linkedsemi
-      revision: d9e0779e78aeb032bb754ffdc9e9abca85a6697d
+      revision: 1fc4c5333b82b9d444ad923d6adc3c8236d8aa83
       path: 810_driver_test
