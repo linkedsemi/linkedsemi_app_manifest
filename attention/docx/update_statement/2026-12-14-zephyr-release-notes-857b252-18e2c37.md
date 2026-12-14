@@ -6,12 +6,12 @@
 |---|---|
 | 仓库 / 分支 | `zephyr` / `prot_810_zephyr` |
 | 起始基线 | `857b25250ba44e7ff47c8bcf065d907fc485f1a6`（2026-12-09） |
-| 结束提交 | `c6469aa5f044a194007f6428f67a8920a84b68d6`（2026-12-14） |
-| 覆盖改动 | 8 笔非合并提交（Jc Shi 5 笔、Eunice 3 笔），归为 2 组；另有 2 笔合并提交 |
-| 改动文件 | 7 个，`+611 / -603` |
+| 结束提交 | `18e2c371ec75cdae8dd0e6b72af8807aa9c61191`（2026-12-14） |
+| 覆盖改动 | 15 笔非合并提交（Jc Shi 5 笔、Eunice 5 笔、liuhangtao 5 笔），归为 3 组；另有 3 笔合并提交 |
+| 改动文件 | 12 个，`+721 / -622` |
 | 同期其他提交 | 无 |
 
-本区间紧接上一份《2026-12-09-zephyr-release-notes-792e3ab-984a2dc.md》（正文覆盖至 `857b252`）。改动集中在 eMMC coredump 后端的健壮性加固（含 SDHCI hooks 与 coredump PSRAM 设备树节点），以及 `prot_soc0` 设备树的 pinctrl 拆分与修复。
+本区间紧接上一份《2026-12-09-zephyr-release-notes-792e3ab-984a2dc.md》（正文覆盖至 `857b252`）。前半段（`857b252`→`c6469aa`）集中在 eMMC coredump 后端的健壮性加固（含 SDHCI hooks 与 coredump PSRAM 设备树节点），以及 `prot_soc0` 设备树的 pinctrl 拆分与修复；后半段（`c6469aa`→`18e2c371`）合并 `fix_1028_uart_reboot_v2`（`18e2c371ec7`），为 UART 引脚初始化时序与 disable 状态、ns16550 DW APB 中断及 cpu2 boot 保护相关修复。
 
 ## 2. 重点特性摘要
 
@@ -20,6 +20,10 @@
 - **SDHCI coredump hooks 恢复**：重新提供 coredump region 查询、card-ready 检查、busy 标志与 HAL `emmc_protection_init()` 初始化调用。
 - **coredump PSRAM 节点**：`lsqsh.dtsi` 新增默认禁用的 `coredump-psram`（8 MiB @ `0x18000000`），板级可按需启用。
 - **prot_soc0 DTS 重构**：pinctrl 拆分到 `prot_soc0_pinctrl.dtsi`，移除与被删节点冲突的定义，修复此前“先删除后引用”的解析错误；修正 USB1 DN 引脚命名，新增 UART2（PB06/PB10）绑定。
+- **UART 引脚初始化时序**：`uart_linkedsemi` 与 `uart_ns16550` 在 init 阶段先应用 `disable` pinctrl 状态，波特率/格式配置完成后再应用 `default` 状态，避免初始化过程中引脚误输出；两驱动均新增 `BUILD_ASSERT` 要求 UART 实例提供 `default` / `disable` 两个 pinctrl 状态。
+- **UART pinctrl disable 状态**：`ls1028_pinctrl.dtsi`（UART1/3/5）与 `prot_soc0_pinctrl.dtsi`（UART1/2/3/5）增加 disable 状态及 `pinctrl-names = "default", "disable"`。
+- **NS16550 DW APB 修复与默认配置**：修复 busy-detect 中断在注册回调后未被清除导致 ISR 死循环的问题；LSQSH SoC 默认启用 `CONFIG_UART_NS16550_DW8250_DW_APB=y`。
+- **cpu2 boot 保护**：`soc.c` 中 cpu2 boot / flash XIP 辅助函数与 flash extern 仅在 `CONFIG_BOOT_CPU2` 下编译。
 
 ## 3. 组件改动明细
 
@@ -97,6 +101,24 @@ coredump_psram: coredump-psram {
 - **USB1 引脚命名**（`9b16d76d676`）：`usb1_dm_pc01` → `usb1_dn_pc01`，同步更新 `&usb1` 的 `pinctrl-0`（GPIO 模式节点 `usb1_dm_gpio_pc01` 保留）。
 - **UART2 绑定**（`c6469aa5f04`）：新增 `uart2_tx_pb06` / `uart2_rx_pb10`（`UART2_TXD_FUNC4_PB06_PINMUX` / `UART2_RXD_FUNC4_PB10_PINMUX`）与 `&uart2` 消费者节点。
 
+### 3.7 UART 引脚 disable 状态与初始化时序
+
+对应提交：`912238f2259`、`e6e849faf7f`、`28dd8cfaed0`、`2dc5be47631`；合并于 `18e2c371ec7`（`fix_1028_uart_reboot_v2`）。
+
+- **linkedsemi UART 驱动**（`912238f2259`）：新增 `PINCTRL_STATE_DISABLE`（`PINCTRL_STATE_PRIV_START`）；`uart_ls_init()` 入口先应用 disable 状态，把 `PINCTRL_STATE_DEFAULT` 的调用从时钟/复位配置之后移到波特率与格式配置完成之后，保证控制器就绪前引脚保持断开；新增 `BUILD_ASSERT` 要求启用 `CONFIG_PINCTRL` 时每个 UART 实例必须有 `default` / `disable` 两个 pinctrl 状态。
+- **ns16550 驱动**（`e6e849faf7f`）：`uart_ns16550_init()` 应用 disable 状态，`uart_ns16550_configure()` 末尾再应用 default 状态；同样新增 `BUILD_ASSERT` 校验两个 pinctrl 状态。
+- **ls1028 设备树**（`28dd8cfaed0`）：为 UART1/3/5 增加 `pn03_disabled` / `pn04_disabled` / `pn13_disabled` / `pn14_disabled` 节点，`pinctrl-1` 指向 disable 状态，`pinctrl-names` 改为 `"default", "disable"`。USB1 alternate pin 状态在该分支已存在，未改动。
+- **prot_soc0 设备树**（`2dc5be47631`）：为 UART1/2/3/5 增加 `pn03_disabled` / `pn04_disabled` / `pn13_disabled` / `pn14_disabled` / `pb06_disabled` / `pb10_disabled` 节点，`pinctrl-1` 指向 disable 状态，`pinctrl-names` 改为 `"default", "disable"`。
+- **影响**：启用 `CONFIG_PINCTRL` 时 UART 节点必须同时提供 `default` 与 `disable` 两个状态，否则构建阶段 `BUILD_ASSERT` 失败；关闭 `CONFIG_PINCTRL` 时不受影响。
+
+### 3.8 NS16550 与 SoC 修复
+
+对应提交：`146c662a3b9`、`0c727589ace`、`ba1d8c3d369`。
+
+- **DW APB busy-detect 中断**（`146c662a3b9`）：DesignWare 8250 的 busy-detect 中断没有 IER 位，只能通过读 USR 清除。原实现只在未注册回调的分支清除，注册回调后中断持续置位导致 ISR 死循环；现在无论是否注册回调都清除，并使用回调缓存的 IIR 读取状态，避免吞掉 pending 的 THRE 事件。
+- **DW APB 默认启用**（`0c727589ace`）：`soc/linkedsemi/lsqsh/Kconfig.defconfig` 中 `CONFIG_UART_NS16550_DW8250_DW_APB` 默认 `y`，LSQSH 默认启用 DesignWare APB 8250 兼容路径。
+- **cpu2 boot 保护**（`ba1d8c3d369`）：`soc.c` 中 `boot_cpu2()` 等 cpu2 boot / flash XIP 切换辅助函数及 flash extern 仅在 `CONFIG_BOOT_CPU2` 下编译；修正文件末尾缺失换行。
+
 ## 4. 验证情况汇总
 
 | 改动 | 验证方式 | 结论 / 备注 |
@@ -104,6 +126,7 @@ coredump_psram: coredump-psram {
 | SDHCI / eMMC coredump 后端 | 代码静态审阅；区间内未附构建/上板记录 | 未验证 |
 | coredump PSRAM 节点 | 随 `lsqsh_evb_cpu1.dts` 预处理 + dtc 1.6.1（Zephyr `dts.cmake` 参数） | 无 error；告警仍为 24 条 `simple_bus_reg` + 4 条 `unique_unit_address_if_enabled`，与区间前一致 |
 | `prot_soc0.dtsi` + `prot_soc0_pinctrl.dtsi` | 预处理 + dtlib 解析（`c6469aa5`） | 解析 PASS（区间前在 `&uart4` 处报 `undefined node label`） |
+| UART 引脚/ns16550 改动（`c6469aa5`→`18e2c371`） | 代码审阅；未附构建/上板记录 | 未验证 |
 
 本区间未提供构建日志或上板验证记录；上述结论来自代码审阅与 DTS 静态核对。
 
@@ -114,6 +137,9 @@ coredump_psram: coredump-psram {
 - `emmc_get_coredump_info()` 的弱回退仅在未编译 `emmc_partition.c`（`CONFIG_FS_FATFS_MULTI_PARTITION` 关闭）时生效，返回 `-ENOTSUP`，此时 coredump 区域不可用。
 - `g_sdhci_busy` 初值为 1，第一次 `linkedsemi_sdhci_request()` 完成前 `linkedsemi_sdhci_card_ready()` 返回 false。
 - `coredump_psram` 节点默认 `disabled`，未启用时不参与 coredump。
+- 启用 `CONFIG_PINCTRL` 时，UART 节点必须同时提供 `default` 和 `disable` 两个 pinctrl 状态（`uart_linkedsemi` / `uart_ns16550` 均以 `BUILD_ASSERT` 强制检查），缺少 `disable` 状态会导致构建失败。
+- `CONFIG_BOOT_CPU2` 未启用时，`soc.c` 中的 cpu2 boot / flash XIP 辅助函数及 flash extern 不参与编译，依赖这些符号的代码需同步加条件保护。
+- `CONFIG_UART_NS16550_DW8250_DW_APB` 在 LSQSH 上默认开启，未显式关闭的工程会切换到 DW APB 驱动路径。
 
 ## 6. 提交清单
 
@@ -135,12 +161,25 @@ coredump_psram: coredump-psram {
 | `9b16d76d676` | prot_soc_fix1 |
 | `c6469aa5f04` | uart2_fix |
 
-### 6.3 合并提交（2 笔）
+### 6.3 合并提交（3 笔）
 
 | 提交 | 说明 |
 |---|---|
 | `dee681f7cff` | Merge branch 'prot_810_zephyr' of http://10.10.20.8:8000/sw/zephyr into prot_810_zephyr（Jc Shi） |
 | `10bdacf0843` | Merge branch 'prot_810_zephyr' of http://10.10.20.8:8000/sw/zephyr into prot_810_zephyr（Eunice） |
+| `18e2c371ec7` | Merge branch 'fix_1028_uart_reboot_v2' into 'prot_810_zephyr'（Eunice） |
+
+### 6.4 UART 引脚与 ns16550 修复（7 笔）
+
+| 提交 | 说明 |
+|---|---|
+| `912238f2259` | fix(uart): linkedsemi: disable the pins before init and apply the default state last |
+| `e6e849faf7f` | fix(uart): ns16550: disable the pins during init and connect them when configuring |
+| `146c662a3b9` | fix(ns16550): clear DW APB busy detect irq when cb is set |
+| `0c727589ace` | feat(soc): linkedsemi lsqsh: default UART_NS16550_DW8250_DW_APB to y |
+| `ba1d8c3d369` | fix(soc): linkedsemi lsqsh: guard cpu2 boot helpers with CONFIG_BOOT_CPU2 |
+| `28dd8cfaed0` | dts: linkedsemi: add ls1028 uart disable pinctrl |
+| `2dc5be47631` | dts: linkedsemi: add prot_soc0 uart disable pinctrl states |
 
 ## 附录 A：改动文件索引
 
@@ -152,7 +191,12 @@ coredump_psram: coredump-psram {
 | eMMC coredump | `soc/linkedsemi/lsqsh/coredump/coredump_backend_emmc.c` | `+85 / -19` |
 | SoC DTS | `dts/riscv/linkedsemi/lsqsh.dtsi` | `+10 / -0` |
 | SoC DTS | `dts/riscv/linkedsemi/prot_soc0.dtsi` | `+1 / -544` |
-| SoC DTS | `dts/riscv/linkedsemi/prot_soc0_pinctrl.dtsi` | 新增 277 行 |
+| SoC DTS | `dts/riscv/linkedsemi/prot_soc0_pinctrl.dtsi` | 新增 301 行（含 UART disable 状态） |
+| UART 驱动 | `drivers/serial/uart_linkedsemi.c` | `+23 / -7` |
+| UART 驱动 | `drivers/serial/uart_ns16550.c` | `+38 / -9` |
+| SoC DTS | `dts/riscv/linkedsemi/ls1028_pinctrl.dtsi` | `+20 / -3` |
+| SoC 配置 | `soc/linkedsemi/lsqsh/Kconfig.defconfig` | `+3 / -0` |
+| SoC | `soc/linkedsemi/lsqsh/soc.c` | `+2 / -0` |
 
 ## 附录 B：关联提交（不在本区间）
 
