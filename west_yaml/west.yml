@@ -17,7 +17,7 @@ manifest:
     - name: zephyr
       url: https://github.com/linkedsemi/zephyr.git
       # revision: linkedsemi
-      revision: 857b25250ba44e7ff47c8bcf065d907fc485f1a6
+      revision: c6469aa5f044a194007f6428f67a8920a84b68d6
       path: zephyr
       west-commands: scripts/west-commands.yml
       import:
