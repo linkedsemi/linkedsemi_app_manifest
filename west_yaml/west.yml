@@ -17,7 +17,7 @@ manifest:
     - name: zephyr
       url: https://github.com/linkedsemi/zephyr.git
       # revision: linkedsemi
-      revision: 18e2c371ec75cdae8dd0e6b72af8807aa9c61191
+      revision: fefab74ca3e42cc3871ae3936c107d1ac77a0131
       path: zephyr
       west-commands: scripts/west-commands.yml
       import:
@@ -39,7 +39,7 @@ manifest:
     - name: mbedtls
       url: https://github.com/linkedsemi/mbedtls.git
       # revision: linkedsemi
-      revision: 5d71b746fb7d4edef187235b8bb5f14df49983f8
+      revision: f461765a7f1b28295222dda00fc06685d9830d83
       path: modules/crypto/mbedtls
       groups:
         - crypto
@@ -48,7 +48,7 @@ manifest:
     - name: zephyr_pfr_tpm
       url: https://github.com/linkedsemi/zephyr_pfr_tpm.git
       # revision: master
-      revision: be17c49227ac657395832c7d5bae489142f4d638
+      revision: 2fa8ba82abd0af87895b6ecf314711f34eb11aac
       path: modules/lib/pfr_tpm
 
     # LinkedSemi Zephyr 应用工程（master 分支）
@@ -62,5 +62,5 @@ manifest:
     - name: 810_driver_test
       url: https://github.com/linkedsemi/810_driver_test.git
       # revision: linkedsemi
-      revision: 1fc4c5333b82b9d444ad923d6adc3c8236d8aa83
+      revision: 88de77c84f83c6243203dec9cf9f126175365292
       path: 810_driver_test
